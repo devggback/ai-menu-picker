@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>오늘 뭐 먹지? 🍽️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Base ──────────────────────────────────────── */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --orange:      #FF8C42;
+      --orange-dark: #E8722E;
+      --yellow:      #FFD93D;
+      --cream:       #FFF3E0;
+      --cream-deep:  #FFE0B2;
+      --brown:       #5D4037;
+      --brown-light: #8D6E63;
+      --white:       #FFFFFF;
+      --shadow-sm:   0 2px 8px rgba(93,64,55,.12);
+      --shadow-md:   0 6px 20px rgba(93,64,55,.18);
+      --shadow-lg:   0 12px 36px rgba(93,64,55,.22);
+      --radius-sm:   12px;
+      --radius-md:   20px;
+      --radius-lg:   28px;
+      --transition:  .2s ease;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', sans-serif;
+      background: linear-gradient(135deg, #FFF3E0 0%, #FFE0B2 50%, #FFCCBC 100%);
+      min-height: 100vh;
+      color: var(--brown);
+      overflow-x: hidden;
+    }
+
+    /* floating decorative blobs */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 0;
+    }
+    body::before {
+      width: 360px; height: 360px;
+      top: -80px; right: -80px;
+      background: radial-gradient(circle, rgba(255,217,61,.35) 0%, transparent 70%);
+    }
+    body::after {
+      width: 300px; height: 300px;
+      bottom: -60px; left: -60px;
+      background: radial-gradient(circle, rgba(255,140,66,.28) 0%, transparent 70%);
+    }
+
+    /* ── Layout ────────────────────────────────────────────── */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 2rem 1.25rem 4rem;
+    }
+
+    /* ── Header ────────────────────────────────────────────── */
+    .header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+      animation: fadeDown .6s ease both;
+    }
+    .header__badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--orange), var(--yellow));
+      color: var(--white);
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .06em;
+      padding: .35rem .9rem;
+      border-radius: 99px;
+      margin-bottom: .9rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .header__title {
+      font-size: clamp(2rem, 6vw, 2.8rem);
+      font-weight: 900;
+      color: var(--brown);
+      line-height: 1.15;
+      margin-bottom: .5rem;
+    }
+    .header__title span {
+      background: linear-gradient(135deg, var(--orange) 0%, #FF6B35 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header__sub {
+      font-size: .95rem;
+      color: var(--brown-light);
+      font-weight: 500;
+    }
+
+    /* ── Card (section wrapper) ─────────────────────────────── */
+    .card {
+      background: rgba(255,255,255,.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(255,255,255,.9);
+      border-radius: var(--radius-lg);
+      padding: 1.6rem 1.5rem;
+      margin-bottom: 1.25rem;
+      box-shadow: var(--shadow-md);
+      animation: fadeUp .5s ease both;
+    }
+    .card:nth-child(2) { animation-delay: .08s; }
+    .card:nth-child(3) { animation-delay: .16s; }
+    .card:nth-child(4) { animation-delay: .24s; }
+
+    .section-label {
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--orange);
+      margin-bottom: .75rem;
+    }
+    .section-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--brown);
+      margin-bottom: 1rem;
+    }
+
+    /* ── Toggle Button Group ─────────────────────────────────── */
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+    }
+
+    .toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .55rem 1.1rem;
+      border-radius: 99px;
+      border: 2px solid var(--cream-deep);
+      background: var(--white);
+      color: var(--brown-light);
+      font-family: inherit;
+      font-size: .92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all var(--transition);
+      outline: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .toggle-btn:hover {
+      border-color: var(--orange);
+      color: var(--orange-dark);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(255,140,66,.22);
+    }
+    .toggle-btn:focus-visible {
+      outline: 3px solid var(--orange);
+      outline-offset: 2px;
+    }
+    .toggle-btn.selected {
+      background: linear-gradient(135deg, var(--orange) 0%, var(--yellow) 100%);
+      border-color: transparent;
+      color: var(--white);
+      box-shadow: 0 4px 16px rgba(255,140,66,.4);
+      transform: translateY(-2px) scale(1.04);
+    }
+    .toggle-btn .emoji {
+      font-size: 1.15em;
+      line-height: 1;
+    }
+
+    /* ── Ingredient Input ────────────────────────────────────── */
+    .input-wrapper {
+      position: relative;
+    }
+    .input-field {
+      width: 100%;
+      padding: .75rem 1rem .75rem 2.8rem;
+      border-radius: var(--radius-sm);
+      border: 2px solid var(--cream-deep);
+      background: var(--white);
+      font-family: inherit;
+      font-size: .95rem;
+      color: var(--brown);
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+    .input-field::placeholder {
+      color: #C4A882;
+    }
+    .input-field:focus {
+      border-color: var(--orange);
+      box-shadow: 0 0 0 4px rgba(255,140,66,.15);
+    }
+    .input-icon {
+      position: absolute;
+      left: .9rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.1rem;
+      pointer-events: none;
+    }
+
+    /* ── Recommend Button ────────────────────────────────────── */
+    .recommend-btn {
+      display: block;
+      width: 100%;
+      padding: 1rem;
+      border-radius: var(--radius-md);
+      border: none;
+      background: linear-gradient(135deg, var(--orange) 0%, #FF6B35 100%);
+      color: var(--white);
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: .02em;
+      cursor: pointer;
+      transition: all var(--transition);
+      box-shadow: 0 6px 20px rgba(255,140,66,.45);
+      outline: none;
+      position: relative;
+      overflow: hidden;
+      margin-top: .5rem;
+    }
+    .recommend-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.18) 0%, transparent 60%);
+      pointer-events: none;
+    }
+    .recommend-btn:hover:not(:disabled) {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 28px rgba(255,140,66,.5);
+    }
+    .recommend-btn:active:not(:disabled) {
+      transform: translateY(-1px);
+    }
+    .recommend-btn:focus-visible {
+      outline: 3px solid var(--orange);
+      outline-offset: 3px;
+    }
+    .recommend-btn:disabled {
+      opacity: .7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ── Loading ─────────────────────────────────────────────── */
+    .loading-area {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      display: none;
+    }
+    .loading-area.visible {
+      display: block;
+      animation: fadeUp .4s ease both;
+    }
+
+    .bowl-wrapper {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 1.2rem;
+    }
+    .bowl-emoji {
+      font-size: 4rem;
+      display: block;
+      animation: bowlBounce 1s ease-in-out infinite;
+    }
+    .steam {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+    }
+    .steam span {
+      display: block;
+      width: 4px;
+      height: 18px;
+      background: linear-gradient(to top, rgba(255,140,66,.6), transparent);
+      border-radius: 99px;
+      animation: steamRise 1.2s ease-in-out infinite;
+    }
+    .steam span:nth-child(2) { animation-delay: .2s; height: 22px; }
+    .steam span:nth-child(3) { animation-delay: .4s; }
+
+    .loading-dots {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: .5rem;
+    }
+    .loading-dots span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--orange);
+      animation: dotPulse .9s ease-in-out infinite both;
+    }
+    .loading-dots span:nth-child(2) { animation-delay: .15s; }
+    .loading-dots span:nth-child(3) { animation-delay: .3s; }
+
+    .loading-text {
+      font-size: .95rem;
+      font-weight: 600;
+      color: var(--brown-light);
+      margin-top: .5rem;
+    }
+    .loading-sub {
+      font-size: .82rem;
+      color: #BCA88C;
+      margin-top: .3rem;
+    }
+
+    /* ── Result Cards ────────────────────────────────────────── */
+    .result-area {
+      display: none;
+    }
+    .result-area.visible {
+      display: block;
+    }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 1.25rem;
+      animation: fadeDown .4s ease both;
+    }
+    .result-header h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--brown);
+    }
+    .result-header p {
+      font-size: .85rem;
+      color: var(--brown-light);
+      margin-top: .25rem;
+    }
+
+    .menu-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+
+    .menu-card {
+      background: rgba(255,255,255,.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255,255,255,.95);
+      border-radius: var(--radius-md);
+      padding: 1.4rem 1.35rem;
+      box-shadow: var(--shadow-md);
+      display: flex;
+      gap: 1rem;
+      align-items: flex-start;
+      cursor: default;
+      transition: transform var(--transition), box-shadow var(--transition);
+      animation: cardPop .5s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    .menu-card:nth-child(1) { animation-delay: .05s; }
+    .menu-card:nth-child(2) { animation-delay: .18s; }
+    .menu-card:nth-child(3) { animation-delay: .31s; }
+    .menu-card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .menu-card__emoji-wrap {
+      flex-shrink: 0;
+      width: 56px; height: 56px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, var(--cream) 0%, var(--cream-deep) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .menu-card__body { flex: 1; min-width: 0; }
+
+    .menu-card__number {
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .1em;
+      color: var(--orange);
+      text-transform: uppercase;
+      margin-bottom: .2rem;
+    }
+    .menu-card__name {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--brown);
+      margin-bottom: .45rem;
+      line-height: 1.25;
+    }
+    .menu-card__reason {
+      font-size: .88rem;
+      color: var(--brown-light);
+      line-height: 1.65;
+    }
+
+    /* ── Error ───────────────────────────────────────────────── */
+    .error-area {
+      display: none;
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+    .error-area.visible {
+      display: block;
+      animation: fadeUp .4s ease both;
+    }
+    .error-icon { font-size: 3rem; margin-bottom: .75rem; }
+    .error-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #C62828;
+      margin-bottom: .4rem;
+    }
+    .error-msg {
+      font-size: .88rem;
+      color: var(--brown-light);
+      margin-bottom: 1rem;
+      line-height: 1.6;
+    }
+    .retry-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .6rem 1.3rem;
+      border-radius: 99px;
+      border: 2px solid var(--orange);
+      background: transparent;
+      color: var(--orange);
+      font-family: inherit;
+      font-size: .9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all var(--transition);
+    }
+    .retry-btn:hover {
+      background: var(--orange);
+      color: var(--white);
+    }
+
+    /* ── Footer ──────────────────────────────────────────────── */
+    .footer {
+      text-align: center;
+      margin-top: 3rem;
+      font-size: .78rem;
+      color: #C4A882;
+      animation: fadeUp .5s ease .5s both;
+    }
+
+    /* ── Keyframes ───────────────────────────────────────────── */
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cardPop {
+      from { opacity: 0; transform: scale(.88) translateY(16px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes bowlBounce {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50%       { transform: translateY(-10px) rotate(4deg); }
+    }
+    @keyframes steamRise {
+      0%   { opacity: 0; transform: translateY(0) scaleX(1); }
+      40%  { opacity: .7; }
+      100% { opacity: 0; transform: translateY(-20px) scaleX(1.4); }
+    }
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: scale(.6); opacity: .4; }
+      40%           { transform: scale(1);  opacity: 1; }
+    }
+
+    /* ── Reduced Motion ──────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    /* ── Responsive ──────────────────────────────────────────── */
+    @media (max-width: 380px) {
+      .container { padding: 1.5rem 1rem 3rem; }
+      .card { padding: 1.3rem 1.1rem; }
+      .header__title { font-size: 1.8rem; }
+      .toggle-btn { font-size: .85rem; padding: .5rem .9rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="header__badge">AI 메뉴 추천</div>
+      <h1 class="header__title">오늘 <span>뭐 먹지?</span> 🍽️</h1>
+      <p class="header__sub">지금 기분과 날씨를 알려주면 딱 맞는 메뉴를 골라드릴게요</p>
+    </header>
+
+    <!-- Mood Selection -->
+    <section class="card" aria-labelledby="mood-label">
+      <div class="section-label" id="mood-label">Step 1</div>
+      <p class="section-title">지금 기분이 어때요?</p>
+      <div class="btn-group" role="group" aria-label="기분 선택">
+        <button class="toggle-btn" data-group="mood" data-value="행복" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">😊</span> 행복
+        </button>
+        <button class="toggle-btn" data-group="mood" data-value="피곤" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">😴</span> 피곤
+        </button>
+        <button class="toggle-btn" data-group="mood" data-value="우울" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">😢</span> 우울
+        </button>
+        <button class="toggle-btn" data-group="mood" data-value="설렘" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">🥰</span> 설렘
+        </button>
+      </div>
+    </section>
+
+    <!-- Weather Selection -->
+    <section class="card" aria-labelledby="weather-label">
+      <div class="section-label" id="weather-label">Step 2</div>
+      <p class="section-title">오늘 날씨는요?</p>
+      <div class="btn-group" role="group" aria-label="날씨 선택">
+        <button class="toggle-btn" data-group="weather" data-value="맑음" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">☀️</span> 맑음
+        </button>
+        <button class="toggle-btn" data-group="weather" data-value="흐림" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">☁️</span> 흐림
+        </button>
+        <button class="toggle-btn" data-group="weather" data-value="비" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">🌧️</span> 비
+        </button>
+        <button class="toggle-btn" data-group="weather" data-value="눈" type="button" aria-pressed="false">
+          <span class="emoji" aria-hidden="true">❄️</span> 눈
+        </button>
+      </div>
+    </section>
+
+    <!-- Ingredient Input -->
+    <section class="card" aria-labelledby="ingredient-label">
+      <div class="section-label" id="ingredient-label">Step 3 (선택)</div>
+      <p class="section-title">먹고 싶은 재료가 있나요?</p>
+      <div class="input-wrapper">
+        <span class="input-icon" aria-hidden="true">🥕</span>
+        <input
+          class="input-field"
+          id="ingredients"
+          type="text"
+          placeholder="예: 닭고기, 두부, 치즈, 매운 거..."
+          maxlength="100"
+          aria-label="재료 또는 선호 재료 입력 (선택사항)"
+        />
+      </div>
+    </section>
+
+    <!-- Recommend Button -->
+    <button class="recommend-btn" id="recommend-btn" type="button" aria-label="AI 메뉴 추천받기">
+      오늘 뭐 먹지? 🍽️
+    </button>
+
+    <!-- Loading State -->
+    <div class="loading-area" id="loading-area" role="status" aria-live="polite" aria-label="메뉴 추천 중">
+      <div class="bowl-wrapper">
+        <div class="steam" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <span class="bowl-emoji" aria-hidden="true">🍲</span>
+      </div>
+      <div class="loading-dots" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </div>
+      <p class="loading-text">AI가 메뉴를 고르는 중이에요...</p>
+      <p class="loading-sub" id="loading-sub-text">맛있는 선택지를 찾고 있어요 🤔</p>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-area" id="error-area" role="alert">
+      <div class="error-icon">😅</div>
+      <p class="error-title">앗, 추천에 실패했어요!</p>
+      <p class="error-msg" id="error-msg">잠시 후 다시 시도해 주세요.</p>
+      <button class="retry-btn" id="retry-btn" type="button">
+        <span aria-hidden="true">🔄</span> 다시 시도
+      </button>
+    </div>
+
+    <!-- Result Area -->
+    <div class="result-area" id="result-area">
+      <div class="result-header">
+        <h2>오늘의 추천 메뉴 ✨</h2>
+        <p id="result-context"></p>
+      </div>
+      <div class="menu-cards" id="menu-cards" role="list"></div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p>Powered by DeepSeek R1 &amp; GPT-4o mini &nbsp;·&nbsp; 맛있는 하루 되세요 🥢</p>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ──────────────────────────────────────────────────────────
+       Constants — API 키를 아래에 입력하세요
+    ────────────────────────────────────────────────────────── */
+    const OPENROUTER_KEY = 'YOUR_OPENROUTER_API_KEY';
+    const OPENAI_KEY     = 'YOUR_OPENAI_API_KEY';
+
+    /* ──────────────────────────────────────────────────────────
+       State
+    ────────────────────────────────────────────────────────── */
+    const state = { mood: null, weather: null };
+
+    /* ──────────────────────────────────────────────────────────
+       DOM refs
+    ────────────────────────────────────────────────────────── */
+    const recommendBtn  = document.getElementById('recommend-btn');
+    const loadingArea   = document.getElementById('loading-area');
+    const loadingSubTxt = document.getElementById('loading-sub-text');
+    const errorArea     = document.getElementById('error-area');
+    const errorMsg      = document.getElementById('error-msg');
+    const retryBtn      = document.getElementById('retry-btn');
+    const resultArea    = document.getElementById('result-area');
+    const menuCards     = document.getElementById('menu-cards');
+    const resultContext = document.getElementById('result-context');
+    const ingredientsEl = document.getElementById('ingredients');
+
+    /* ──────────────────────────────────────────────────────────
+       Toggle buttons
+    ────────────────────────────────────────────────────────── */
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.group;
+        const value = btn.dataset.value;
+
+        // deselect others in same group
+        document.querySelectorAll(`.toggle-btn[data-group="${group}"]`).forEach(b => {
+          b.classList.remove('selected');
+          b.setAttribute('aria-pressed', 'false');
+        });
+
+        // select clicked
+        btn.classList.add('selected');
+        btn.setAttribute('aria-pressed', 'true');
+        state[group] = value;
+      });
+    });
+
+    /* ──────────────────────────────────────────────────────────
+       Prompt builder
+    ────────────────────────────────────────────────────────── */
+    function buildPrompt(mood, weather, ingredients) {
+      const ingredientPart = ingredients.trim()
+        ? `\n- 선호 재료 또는 먹고 싶은 것: ${ingredients.trim()}`
+        : '';
+
+      return `당신은 음식 추천 전문가입니다. 아래 조건에 맞는 한국 음식 또는 일반 음식 메뉴 3가지를 추천해 주세요.\n\n조건:\n- 현재 기분: ${mood}\n- 오늘 날씨: ${weather}${ingredientPart}\n\n기분과 날씨에 어울리는 음식을 골라 각각 추천 이유를 2~3문장으로 설명해 주세요.\n따뜻하고 공감되는 말투로 작성해 주세요.\n\n반드시 아래 JSON 형식만 반환하세요. 다른 텍스트는 절대 포함하지 마세요:\n{\n  "menus": [\n    {"emoji": "🍜", "name": "메뉴명", "reason": "추천 이유 2~3문장"},\n    {"emoji": "🍱", "name": "메뉴명", "reason": "추천 이유 2~3문장"},\n    {"emoji": "🥘", "name": "메뉴명", "reason": "추천 이유 2~3문장"}\n  ]\n}`;
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       JSON extractor — handles raw JSON or ```json ... ``` fences
+    ────────────────────────────────────────────────────────── */
+    function extractJSON(text) {
+      if (!text) return null;
+
+      // strip <think>...</think> blocks (DeepSeek reasoning traces)
+      const stripped = text.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+
+      // try ```json ... ``` fence first
+      const fenceMatch = stripped.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+      if (fenceMatch) {
+        try { return JSON.parse(fenceMatch[1]); } catch (_) { /* fall through */ }
+      }
+
+      // try to find first { ... } block
+      const braceStart = stripped.indexOf('{');
+      const braceEnd   = stripped.lastIndexOf('}');
+      if (braceStart !== -1 && braceEnd > braceStart) {
+        try { return JSON.parse(stripped.slice(braceStart, braceEnd + 1)); } catch (_) { /* fall through */ }
+      }
+
+      // last resort: parse the whole thing
+      try { return JSON.parse(stripped); } catch (_) { return null; }
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       API callers
+    ────────────────────────────────────────────────────────── */
+    async function callOpenRouter(prompt) {
+      const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${OPENROUTER_KEY}`,
+          'Content-Type':  'application/json',
+          'HTTP-Referer':  'http://localhost',
+          'X-Title':       'AI Menu Picker'
+        },
+        body: JSON.stringify({
+          model:      'deepseek/deepseek-r1-0528:free',
+          messages:   [{ role: 'user', content: prompt }],
+          max_tokens: 1000
+        })
+      });
+      if (!res.ok) throw new Error(`OpenRouter HTTP ${res.status}`);
+      return res.json();
+    }
+
+    async function callOpenAI(prompt) {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${OPENAI_KEY}`,
+          'Content-Type':  'application/json'
+        },
+        body: JSON.stringify({
+          model:      'gpt-4o-mini',
+          messages:   [{ role: 'user', content: prompt }],
+          max_tokens: 1000
+        })
+      });
+      if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+      return res.json();
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       Extract content from API response (handles both providers)
+    ────────────────────────────────────────────────────────── */
+    function getContent(data) {
+      return data?.choices?.[0]?.message?.content ?? null;
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       UI helpers
+    ────────────────────────────────────────────────────────── */
+    function setUIState(uiState) {
+      // uiState: 'idle' | 'loading' | 'result' | 'error'
+      loadingArea.classList.toggle('visible', uiState === 'loading');
+      errorArea.classList.toggle('visible',   uiState === 'error');
+      resultArea.classList.toggle('visible',  uiState === 'result');
+      recommendBtn.disabled = (uiState === 'loading');
+
+      if (uiState !== 'loading') loadingSubTxt.textContent = '맛있는 선택지를 찾고 있어요 🤔';
+    }
+
+    function renderCards(menus, mood, weather) {
+      const labels = ['첫 번째', '두 번째', '세 번째'];
+
+      menuCards.innerHTML = menus.map((m, i) => `
+        <article class="menu-card" role="listitem">
+          <div class="menu-card__emoji-wrap" aria-hidden="true">${escapeHTML(m.emoji || '🍽️')}</div>
+          <div class="menu-card__body">
+            <div class="menu-card__number">${labels[i]} 추천</div>
+            <h3 class="menu-card__name">${escapeHTML(m.name)}</h3>
+            <p class="menu-card__reason">${escapeHTML(m.reason)}</p>
+          </div>
+        </article>
+      `).join('');
+
+      const moodEmoji    = { '행복': '😊', '피곤': '😴', '우울': '😢', '설렘': '🥰' };
+      const weatherEmoji = { '맑음': '☀️', '흐림': '☁️', '비': '🌧️', '눈': '❄️' };
+      resultContext.textContent =
+        `${moodEmoji[mood] || ''} ${mood}한 기분에 ${weatherEmoji[weather] || ''} ${weather}인 날 어울리는 메뉴예요`;
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       Core: get recommendations
+    ────────────────────────────────────────────────────────── */
+    async function getRecommendations() {
+      const { mood, weather } = state;
+      const ingredients = ingredientsEl.value;
+
+      // validation
+      if (!mood) {
+        alert('기분을 선택해 주세요 😊');
+        return;
+      }
+      if (!weather) {
+        alert('날씨를 선택해 주세요 ☀️');
+        return;
+      }
+
+      setUIState('loading');
+
+      // scroll result area into view after a short delay
+      setTimeout(() => loadingArea.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+
+      const prompt = buildPrompt(mood, weather, ingredients);
+      let data     = null;
+      let usedAPI  = 'OpenRouter';
+
+      try {
+        // --- Primary: OpenRouter ---
+        loadingSubTxt.textContent = 'DeepSeek AI에게 물어보는 중... 🤖';
+        data = await callOpenRouter(prompt);
+
+        // check for API-level errors in response body
+        if (data?.error) throw new Error(data.error.message || 'OpenRouter 오류');
+
+      } catch (primaryErr) {
+        console.warn('[OpenRouter 실패, OpenAI로 폴백]', primaryErr.message);
+
+        try {
+          // --- Fallback: OpenAI ---
+          loadingSubTxt.textContent = 'GPT-4o mini에게 다시 물어보는 중... 🔄';
+          data    = await callOpenAI(prompt);
+          usedAPI = 'OpenAI';
+          if (data?.error) throw new Error(data.error.message || 'OpenAI 오류');
+        } catch (fallbackErr) {
+          console.error('[OpenAI 폴백도 실패]', fallbackErr.message);
+          errorMsg.textContent = `두 API 모두 응답하지 않았어요. (${fallbackErr.message})`;
+          setUIState('error');
+          return;
+        }
+      }
+
+      // parse response
+      const content = getContent(data);
+      if (!content) {
+        errorMsg.textContent = 'AI 응답에서 내용을 찾을 수 없었어요. 다시 시도해 주세요.';
+        setUIState('error');
+        return;
+      }
+
+      const parsed = extractJSON(content);
+      if (!parsed || !Array.isArray(parsed.menus) || parsed.menus.length === 0) {
+        console.error('[JSON 파싱 실패] 원본:', content);
+        errorMsg.textContent = 'AI 응답을 파싱하지 못했어요. 다시 시도해 주세요.';
+        setUIState('error');
+        return;
+      }
+
+      console.info(`[${usedAPI}] 파싱 성공`, parsed);
+
+      // render
+      renderCards(parsed.menus.slice(0, 3), mood, weather);
+      setUIState('result');
+
+      // smooth scroll to results
+      setTimeout(() => resultArea.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+    }
+
+    /* ──────────────────────────────────────────────────────────
+       Event listeners
+    ────────────────────────────────────────────────────────── */
+    recommendBtn.addEventListener('click', getRecommendations);
+    retryBtn.addEventListener('click', getRecommendations);
+
+    // allow Enter key in ingredient input to trigger recommendation (guard against loading state)
+    ingredientsEl.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && !recommendBtn.disabled) getRecommendations();
+    });
+  </script>
+</body>
+</html>
